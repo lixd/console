@@ -24,6 +24,7 @@ module.exports = defineConfig({
       'cypress/e2e/pages/error.cy.js',
       'cypress/e2e/pages/base/header.cy.js',
       'cypress/e2e/pages/cluster/registry.cy.js',
+      'cypress/e2e/pages/cluster/dns.cy.js',
       'cypress/e2e/pages/cluster/template.cy.js',
       'cypress/e2e/pages/region/region.cy.js',
       'cypress/e2e/pages/access/platform-user-role.cy.js',

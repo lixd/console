@@ -50,6 +50,7 @@ function BaseLayout(props) {
     }
 
     rootStore.fetchComponents();
+    rootStore.getConfigs().catch(() => {});
     const user = toJS(rootStore.user);
 
     if (user && (!user?.globalrole || !user?.globalRules)) {
