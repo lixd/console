@@ -99,6 +99,7 @@ export default class Create extends StepAction {
       {
         title: t('Confirm Config'),
         component: Confirm,
+        props: { checkCluster: this.checkCluster },
       },
     ];
   }
@@ -161,7 +162,7 @@ export default class Create extends StepAction {
     return encodeProperty(this.components, enabledComponents);
   };
 
-  onSubmit = (values) => {
+  buildCluster = (values) => {
     const {
       /* step1: Node config */
       region,
@@ -207,11 +208,19 @@ export default class Create extends StepAction {
     } = values;
 
     const isAfter24 = versionCompare('v1.24.0', kubernetesVersion) <= 0;
-    if (isAfter24) {
-      taints.forEach((item) => {
-        item.value.key = 'node-role.kubernetes.io/control-plane';
-      });
-    }
+    const nodeValues = isAfter24
+      ? {
+          ...values,
+          taints: taints.map((item) => ({
+            ...item,
+            value: {
+              ...item.value,
+              key: 'node-role.kubernetes.io/control-plane',
+            },
+          })),
+        }
+      : values;
+    const nodes = formatNodesWithLabel(nodeValues);
 
     const isIPv4 = IPVersion === 'IPv4';
     const servicesCidr = isIPv4
@@ -239,7 +248,7 @@ export default class Create extends StepAction {
       ? { 'kubeclipper.io/externalDomainPort': domainPort }
       : {};
 
-    const params = {
+    return {
       kind: 'Cluster',
       apiVersion: 'core.kubeclipper.io/v1',
       metadata: {
@@ -263,8 +272,8 @@ export default class Create extends StepAction {
       certSANs: arrayInputValue(certSANs),
       externalCaCert: externalCA ? safeBtoa(externalCaCert) : '',
       externalCaKey: externalCA ? safeBtoa(externalCaKey) : '',
-      masters: formatNodesWithLabel(values).master,
-      workers: formatNodesWithLabel(values).worker || [],
+      masters: nodes.master,
+      workers: nodes.worker || [],
       imageRegistry,
       kubernetesVersion,
       containerRuntime: {
@@ -311,7 +320,13 @@ export default class Create extends StepAction {
       },
       addons: this.getComponents(values),
     };
-
-    return this.store.create(params);
   };
+
+  checkCluster = (values) =>
+    request.post(
+      `${this.store.getListUrl()}?dryRun=true`,
+      this.buildCluster(values)
+    );
+
+  onSubmit = (values) => this.store.create(this.buildCluster(values));
 }

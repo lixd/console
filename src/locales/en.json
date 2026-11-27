@@ -628,5 +628,13 @@
   "Enter a complete registry address, such as https://harbor.example.com/kubeclipper.": "Enter a complete registry address, such as https://harbor.example.com/kubeclipper.",
   "Invalid registry address. Check the registry configuration.": "Invalid registry address. Check the registry configuration.",
   "Unable to read the platform default registry. Select an image registry.": "Unable to read the platform default registry. Select an image registry.",
-  "Select an image registry. No platform default is configured.": "Select an image registry. No platform default is configured."
+  "Select an image registry. No platform default is configured.": "Select an image registry. No platform default is configured.",
+  "Server preflight": "Server preflight",
+  "Run server preflight": "Run preflight",
+  "Run preflight again": "Run preflight again",
+  "Passed": "Passed",
+  "Not passed": "Failed",
+  "Check configuration and resolve OCI artifacts before creating the cluster.": "Check configuration and resolve OCI artifacts before creating the cluster.",
+  "Server preflight failed": "Server preflight failed",
+  "Node pulls are checked during installation.": "Node pulls are checked during installation."
 }

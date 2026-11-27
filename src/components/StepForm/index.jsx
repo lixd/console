@@ -333,7 +333,7 @@ export default class BaseStepForm extends React.Component {
 
   renderForms() {
     const Component = this.currentComponent;
-    const { data } = this.state;
+    const { data, current } = this.state;
 
     return (
       <div className={classnames(styles.form, 'form')}>
@@ -344,6 +344,7 @@ export default class BaseStepForm extends React.Component {
           goStep={this.goStep}
           match={this.match}
           location={this.location}
+          {...this.steps[current].props}
         />
       </div>
     );

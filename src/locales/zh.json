@@ -628,5 +628,13 @@
   "Enter a complete registry address, such as https://harbor.example.com/kubeclipper.": "请输入完整仓库地址，例如 https://harbor.example.com/kubeclipper。",
   "Invalid registry address. Check the registry configuration.": "仓库地址配置错误，请修正仓库配置。",
   "Unable to read the platform default registry. Select an image registry.": "无法读取平台默认仓库，请选择镜像仓库。",
-  "Select an image registry. No platform default is configured.": "平台默认镜像仓库未配置，请选择仓库。"
+  "Select an image registry. No platform default is configured.": "平台默认镜像仓库未配置，请选择仓库。",
+  "Server preflight": "服务端预检",
+  "Run server preflight": "运行预检",
+  "Run preflight again": "重新预检",
+  "Passed": "已通过",
+  "Not passed": "未通过",
+  "Check configuration and resolve OCI artifacts before creating the cluster.": "提交前检查配置并解析所需的 OCI 制品。",
+  "Server preflight failed": "服务端预检失败",
+  "Node pulls are checked during installation.": "节点能否拉取制品将在安装时验证。"
 }
