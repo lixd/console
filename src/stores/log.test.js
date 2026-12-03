@@ -64,7 +64,7 @@ it('retries from the last received offset without losing or duplicating logs', a
 
   expect(request.get).toHaveBeenLastCalledWith(
     'api/operations.kubeclipper.io/v1alpha1/operationtasks/task-1/logs',
-    { offset: 5 }
+    { offset: 5, limit: 64 * 1024 }
   );
   expect(store.logError).toBe('');
   expect(store.isLoading).toBe(false);
@@ -129,6 +129,7 @@ it('serializes a terminal read behind an in-flight poll using the delivered byte
   await Promise.all([poll, tail]);
   expect(request.get).toHaveBeenLastCalledWith(expect.any(String), {
     offset: 3,
+    limit: 64 * 1024,
   });
   expect(store.logdata).toBe('中tail');
   expect(store.cumulativeSize).toBe(7);

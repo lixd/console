@@ -18,6 +18,8 @@ import BaseStore from './base';
 import { makeObservable, observable } from 'mobx';
 import { APIVERSION } from 'utils/constants';
 
+const logChunkBytes = 64 * 1024;
+
 export default class LogStore extends BaseStore {
   logdata = '';
 
@@ -82,7 +84,7 @@ export default class LogStore extends BaseStore {
         `${APIVERSION.operations}/operationtasks/${encodeURIComponent(
           params.taskName
         )}/logs`,
-        { offset: this.cumulativeSize }
+        { offset: this.cumulativeSize, limit: logChunkBytes }
       );
       if (generation !== this.generation) return;
       const deliverySize = res.deliverySize || 0;

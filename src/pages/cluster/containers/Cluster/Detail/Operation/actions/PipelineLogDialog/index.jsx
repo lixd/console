@@ -15,6 +15,7 @@
  */
 
 import React from 'react';
+import { Alert, Button } from 'antd';
 import { reaction, toJS } from 'mobx';
 import { ViewAction } from 'containers/Action';
 import { rootStore } from 'stores';
@@ -26,6 +27,8 @@ import ObjectMapper from 'utils/object.mapper';
 import RightLogContent from './RightLogContent';
 import LeftSteps from './LeftSteps';
 import styles from './index.less';
+
+const readError = (error) => error?.reason || error?.message || t('Request failed');
 
 export default class PipelineLog extends ViewAction {
   static id = 'viewlog';
@@ -45,6 +48,7 @@ export default class PipelineLog extends ViewAction {
   constructor(props) {
     super(props);
 
+    this.state = { ...this.state, operationError: '', taskError: '' };
     this.store = rootStore.operationStore;
 
     this.store.reset();
@@ -98,7 +102,7 @@ export default class PipelineLog extends ViewAction {
   };
 
   loadOperation = async () => {
-    const version = this.readVersion;
+    const version = ++this.readVersion;
     try {
       const operation = await request.get(
         `${APIVERSION.operations}/operations/${encodeURIComponent(
@@ -108,10 +112,9 @@ export default class PipelineLog extends ViewAction {
       if (this.disposed || version !== this.readVersion) return;
       await this.updateOperation(operation);
     } catch (error) {
-      // The operation list already rendered the row. Keep the dialog usable
-      // while the watch connection retries after a transient read failure.
-      // eslint-disable-next-line no-console
-      console.log(error);
+      if (this.isCurrentRead(version)) {
+        this.setState({ operationError: readError(error) });
+      }
     }
   };
 
@@ -126,14 +129,15 @@ export default class PipelineLog extends ViewAction {
       if (this.disposed || version !== this.readVersion) return;
       await this.updateOperation(operation, tasks);
     } catch (error) {
-      // Task creation/status updates are eventually consistent with the
-      // operation watch. The next refresh will retry without closing the log.
-      // eslint-disable-next-line no-console
-      console.log(error);
+      if (this.isCurrentRead(version)) {
+        this.setState({ taskError: readError(error) });
+      }
     } finally {
       this.refreshing = false;
     }
   };
+
+  isCurrentRead = (version) => !this.disposed && this.readVersion === version;
 
   fetchTasks = async (operation) => {
     const uid = operation?.metadata?.uid;
@@ -158,8 +162,23 @@ export default class PipelineLog extends ViewAction {
       this.manuallySelectedStepID = null;
     }
     this.rawOperation = operation;
-    const operationTasks = tasks || (await this.fetchTasks(operation));
-    if (this.disposed || version !== this.readVersion) return;
+    if (!tasks && this.state.operationError) {
+      this.setState({ operationError: '' });
+    }
+
+    let operationTasks;
+    try {
+      operationTasks = tasks || (await this.fetchTasks(operation));
+    } catch (error) {
+      if (this.isCurrentRead(version)) {
+        this.setState({ taskError: readError(error) });
+      }
+      return;
+    }
+    if (!this.isCurrentRead(version)) return;
+    if (this.state.taskError) {
+      this.setState({ taskError: '' });
+    }
     const result = ObjectMapper.operations(operation, operationTasks);
     const { operationSteps } = result;
 
@@ -197,9 +216,27 @@ export default class PipelineLog extends ViewAction {
   };
 
   renderContent = () => (
-    <div className={styles.container}>
-      <LeftSteps activeByStep={this.activeByStep} />
-      <RightLogContent />
+    <div className={styles['dialog-content']}>
+      {this.state.operationError && (
+        <Alert
+          type="error"
+          message={t('Operation read failed')}
+          description={this.state.operationError}
+          action={<Button onClick={this.loadOperation}>{t('Retry')}</Button>}
+        />
+      )}
+      {this.state.taskError && (
+        <Alert
+          type="error"
+          message={t('Task read failed')}
+          description={this.state.taskError}
+          action={<Button onClick={this.refreshTasks}>{t('Retry')}</Button>}
+        />
+      )}
+      <div className={styles.container}>
+        <LeftSteps activeByStep={this.activeByStep} />
+        <RightLogContent />
+      </div>
     </div>
   );
 }

@@ -2,9 +2,17 @@
 import PipelineLog from './index';
 
 const mockStore = { list: {}, reset: jest.fn() };
-jest.mock('containers/Action', () => ({ ViewAction: class {} }), {
-  virtual: true,
-});
+jest.mock(
+  'containers/Action',
+  () => ({
+    ViewAction: class {
+      setState(partial) {
+        this.state = { ...this.state, ...partial };
+      }
+    },
+  }),
+  { virtual: true }
+);
 jest.mock(
   'stores',
   () => ({
@@ -117,4 +125,42 @@ it('ignores an initial Operation read after a newer watch snapshot arrives', asy
   await pending;
   expect(mockStore.currentOperation.uid).toBe('current');
   delete global.request;
+});
+
+it('shows the initial Operation error and retries from the alert', async () => {
+  const dialog = new PipelineLog({});
+  Object.defineProperty(dialog, 'item', { value: { name: 'operation' } });
+  dialog.fetchTasks = jest.fn().mockResolvedValue(['recovered']);
+  global.request = {
+    get: jest
+      .fn()
+      .mockRejectedValueOnce({ reason: 'operation unavailable' })
+      .mockResolvedValueOnce(operation('operation')),
+  };
+
+  await dialog.loadOperation();
+  const alert = dialog.renderContent().props.children[0];
+  expect(alert.props.description).toBe('operation unavailable');
+  await alert.props.action.props.onClick();
+  expect(dialog.state.operationError).toBe('');
+  expect(mockStore.currentNodesByStep.status).toEqual(['recovered']);
+  delete global.request;
+});
+
+it('retains the current task snapshot when a watch fetch fails', async () => {
+  const dialog = new PipelineLog({});
+  const current = operation('current');
+  await dialog.updateOperation(current, ['last successful task']);
+  dialog.fetchTasks = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('task query unavailable'))
+    .mockResolvedValueOnce(['new task']);
+
+  await dialog.updateOperation(current);
+  const alert = dialog.renderContent().props.children[1];
+  expect(alert.props.description).toBe('task query unavailable');
+  expect(mockStore.currentNodesByStep.status).toEqual(['last successful task']);
+  await alert.props.action.props.onClick();
+  expect(dialog.state.taskError).toBe('');
+  expect(mockStore.currentNodesByStep.status).toEqual(['new task']);
 });
