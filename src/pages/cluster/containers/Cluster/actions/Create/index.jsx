@@ -14,6 +14,7 @@
  *  limitations under the License.
  */
 
+import React from 'react';
 import { StepAction } from 'containers/Action';
 import { get, omit, assign, filter } from 'lodash';
 import { observer } from 'mobx-react';
@@ -32,12 +33,12 @@ import Cluster from './Cluster';
 import Confirm from './Confirm';
 import Node from './Node';
 import Plugin from './Plugin';
+import Preflight from './Preflight';
 import Storage from './Storage';
 // eslint-disable-next-line no-unused-vars
 import styles from './index.less';
 
-@observer
-export default class Create extends StepAction {
+class Create extends StepAction {
   static id = 'create';
 
   static title = t('Create Cluster');
@@ -99,7 +100,6 @@ export default class Create extends StepAction {
       {
         title: t('Confirm Config'),
         component: Confirm,
-        props: { checkCluster: this.checkCluster },
       },
     ];
   }
@@ -118,6 +118,99 @@ export default class Create extends StepAction {
 
   get successText() {
     return t('Cluster {name} is installing.', { name: this.instanceName });
+  }
+
+  get isConfirming() {
+    return this.state.current === this.steps.length - 1;
+  }
+
+  get currentPreflight() {
+    const { data, preflight } = this.state;
+    return preflight?.values === data ? preflight : {};
+  }
+
+  get submitDisabled() {
+    const { report, accepted } = this.currentPreflight;
+    return (
+      this.isSubmitting ||
+      (report?.status !== 'passed' &&
+        !(report?.status === 'warning' && accepted))
+    );
+  }
+
+  componentDidUpdate(prevProps, prevState) {
+    const { current, data } = this.state;
+    if (this.isConfirming) {
+      if (prevState.current !== current || prevState.data !== data) {
+        this.loadPreflight();
+      }
+    } else {
+      this.preflightRequest?.abort();
+    }
+  }
+
+  componentWillUnmount() {
+    this.preflightRequest?.abort();
+  }
+
+  loadPreflight = async () => {
+    this.preflightRequest?.abort();
+    const controller = new AbortController();
+    this.preflightRequest = controller;
+    const { data: values } = this.state;
+    this.setState({ preflight: { values, loading: true } });
+    try {
+      const preview = await this.store.preflight(
+        this.buildCluster(values),
+        controller.signal
+      );
+      const report = preview?.preflight;
+      if (!report?.nodes?.length || !report.status) {
+        throw new Error(
+          t('The server did not return a node preflight report.')
+        );
+      }
+      if (!controller.signal.aborted) {
+        this.setState({
+          preflight: { values, report, plan: preview.status?.packagePlan },
+        });
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        this.setState({
+          preflight: {
+            values,
+            error:
+              error?.data?.reason ||
+              error?.reason ||
+              error?.message ||
+              t('Node preflight failed.'),
+          },
+        });
+      }
+    }
+  };
+
+  acceptPreflightWarnings = (event) => {
+    const { checked: accepted } = event.target;
+    this.setState(({ preflight }) => ({
+      preflight: { ...preflight, accepted },
+    }));
+  };
+
+  renderForms() {
+    return (
+      <>
+        {this.isConfirming && (
+          <Preflight
+            result={this.currentPreflight}
+            onRetry={this.loadPreflight}
+            onAccept={this.acceptPreflightWarnings}
+          />
+        )}
+        {super.renderForms()}
+      </>
+    );
   }
 
   getComponents = (values) => {
@@ -322,11 +415,28 @@ export default class Create extends StepAction {
     };
   };
 
-  checkCluster = (values) =>
-    request.post(
-      `${this.store.getListUrl()}?dryRun=true`,
-      this.buildCluster(values)
-    );
-
-  onSubmit = (values) => this.store.create(this.buildCluster(values));
+  onSubmit = async (values) => {
+    const { accepted = false } = this.currentPreflight;
+    const { data } = this.state;
+    try {
+      return await this.store.createWithPreflight(
+        this.buildCluster(values),
+        accepted
+      );
+    } catch (error) {
+      if (error?.data?.preflight && this.isConfirming && data === this.state.data) {
+        this.setState({
+          preflight: {
+            values: data,
+            plan: error.data.packagePlan,
+            report: error.data.preflight,
+          },
+        });
+        error.reason = t('Cluster creation was blocked by node preflight.');
+      }
+      throw error;
+    }
+  };
 }
+
+export default observer(Create);

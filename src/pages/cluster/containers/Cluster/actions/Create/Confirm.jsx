@@ -14,15 +14,12 @@
  *  limitations under the License.
  */
 
-import React from 'react';
 import { observer } from 'mobx-react';
-import { Alert, Badge, Button } from 'antd';
 import { registryAddress } from 'utils/registry';
 import BaseForm from 'components/Form';
 import { arrayInputValue } from 'utils';
 import { get, isEmpty } from 'lodash';
 import { rootStore } from 'stores';
-import styles from './index.less';
 
 export class ConfirmStep extends BaseForm {
   init() {}
@@ -49,90 +46,6 @@ export class ConfirmStep extends BaseForm {
 
   goStep(index) {
     this.props.goStep(index);
-  }
-
-  unMountActions = () => {
-    this.disposed = true;
-  };
-
-  runPreflight = async () => {
-    const { checkCluster, context } = this.props;
-    this.setState({ checkingCluster: true, preflight: null });
-    try {
-      const cluster = await checkCluster(context);
-      if (this.disposed) return;
-      this.setState({
-        preflight: { plan: cluster?.status?.packagePlan },
-        checkingCluster: false,
-      });
-    } catch (error) {
-      if (this.disposed) return;
-      this.setState({
-        preflight: {
-          error:
-            error?.data?.reason ||
-            error?.message ||
-            error?.reason ||
-            t('Server preflight failed'),
-        },
-        checkingCluster: false,
-      });
-    }
-  };
-
-  renderPreflight() {
-    const { checkingCluster, preflight } = this.state;
-    const { error, plan } = preflight || {};
-    return (
-      <section aria-labelledby="server-preflight-title">
-        <div className={styles.preflightHeader}>
-          <div className={styles.preflightHeading}>
-            <h3 id="server-preflight-title">{t('Server preflight')}</h3>
-            <span role="status">
-              {preflight && (
-                <Badge
-                  status={error ? 'error' : 'success'}
-                  text={error ? t('Not passed') : t('Passed')}
-                />
-              )}
-            </span>
-          </div>
-          <Button onClick={this.runPreflight} loading={checkingCluster}>
-            {preflight ? t('Run preflight again') : t('Run server preflight')}
-          </Button>
-        </div>
-        {error ? (
-          <Alert
-            className={styles.preflightNote}
-            type="error"
-            message={error}
-          />
-        ) : (
-          <p className={styles.preflightNote}>
-            {preflight
-              ? t('Node pulls are checked during installation.')
-              : t(
-                  'Check configuration and resolve OCI artifacts before creating the cluster.'
-                )}
-          </p>
-        )}
-        {plan?.components?.length > 0 && (
-          <dl className={styles.preflightPlan}>
-            {plan.components.map(({ slot, name, version, arch }) => (
-              <div key={slot}>
-                <dt>{name}</dt>
-                <dd>
-                  {version}{' '}
-                  <span className={styles.preflightArch}>
-                    {arch || plan.arch}
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </section>
-    );
   }
 
   get defaultValue() {
@@ -488,10 +401,7 @@ export class ConfirmStep extends BaseForm {
         },
       ]);
 
-    return [
-      [{ name: 'server-preflight', component: this.renderPreflight() }],
-      ...formItems,
-    ];
+    return formItems;
   }
 }
 
