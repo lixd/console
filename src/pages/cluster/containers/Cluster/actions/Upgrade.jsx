@@ -61,6 +61,7 @@ export default class Upgrade extends ModalAction {
     const versions = this.getMetaVersion();
     return {
       version: versions[0]?.value,
+      singleNodeMaintenance: false,
       imageRegistry: registry
         ? `${registry.name} (${registryAddress(registry)})`
         : imageRegistry,
@@ -120,6 +121,11 @@ export default class Upgrade extends ModalAction {
     }));
   }
 
+  get isSingleNode() {
+    const { masters, workers } = this.item;
+    return masters?.length === 1 && !workers?.length;
+  }
+
   get formItems() {
     return [
       {
@@ -156,6 +162,26 @@ export default class Upgrade extends ModalAction {
           'Used to pull container images for Kubernetes, Calico and other components.'
         ),
       },
+      ...(this.isSingleNode
+        ? [
+            {
+              name: 'singleNodeMaintenance',
+              label: t('Single-node maintenance'),
+              type: 'check',
+              content: t(
+                'Allow downtime and Pod deletion during the upgrade, even when disruption budgets would block it.'
+              ),
+              rules: [
+                {
+                  validator: (_, confirmed) =>
+                    confirmed
+                      ? Promise.resolve()
+                      : Promise.reject(t('Confirm single-node maintenance.')),
+                },
+              ],
+            },
+          ]
+        : []),
     ];
   }
 
@@ -176,8 +202,11 @@ export default class Upgrade extends ModalAction {
     return this.props.item.name;
   }
 
-  onSubmit = ({ version }) =>
-    this.store.upgrade({ version }, { cluster: this.cluster });
+  onSubmit = ({ version, singleNodeMaintenance }) =>
+    this.store.upgrade(
+      { version, ...(this.isSingleNode ? { singleNodeMaintenance } : {}) },
+      { cluster: this.cluster }
+    );
 
   successCallback = () => this.store.fetchList({ cluster: this.cluster });
 }
