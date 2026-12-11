@@ -314,7 +314,8 @@ describe('OCI candidate cluster configuration', () => {
           failOnStatusCode: false,
         }),
       ({ status, body }) => {
-        expect(status).to.be.oneOf([200, 502, 503]);
+        // During restart the proxy may reach Kubernetes before its authorizer is ready.
+        expect(status).to.be.oneOf([200, 403, 502, 503]);
         if (status !== 200) return false;
         expect(body.metadata.uid).to.equal(namespaceUID);
         return body.status.phase === 'Active';
