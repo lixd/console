@@ -187,9 +187,10 @@ describe('OCI candidate backup and restore', () => {
     cy.contains('.ant-table-row a', name).click();
     cy.clickByDetailTabs('BackUp');
     const row = () => cy.contains('.ant-table-row', snapshot);
+    row().scrollIntoView();
     row().find('.ant-dropdown-trigger').click();
     cy.contains(
-      '.ant-dropdown:visible .ant-dropdown-menu-item',
+      '.ant-dropdown:visible .ant-dropdown-menu-item button',
       getTitle('Delete')
     )
       .should('be.visible')
