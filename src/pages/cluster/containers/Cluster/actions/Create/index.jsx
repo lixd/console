@@ -260,6 +260,7 @@ class Create extends StepAction {
       /* step1: Node config */
       region,
       taints,
+      clusterTemplate,
       /* step2: Cluster config */
       // image
       imageRegistry,
@@ -357,6 +358,9 @@ class Create extends StepAction {
         },
         annotations: {
           'kubeclipper.io/description': description,
+          ...(clusterTemplate
+            ? { 'kubeclipper.io/templateRef': clusterTemplate }
+            : {}),
         },
       },
       provider: {

@@ -54,11 +54,11 @@ export default class Cluster extends BaseForm {
     this.registryStore = registryStore;
     this.backupPointStore = backupPointStore;
 
-    await Promise.all([
-      this.getBackupPoint(),
+    this.formReady = Promise.all([
       this.loadRegistries(),
       this.loadCreationMetadata(),
     ]);
+    await Promise.all([this.getBackupPoint(), this.formReady]);
   }
 
   allowed = () => Promise.resolve();
