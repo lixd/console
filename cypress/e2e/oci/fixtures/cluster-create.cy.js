@@ -18,6 +18,8 @@ import {
   openAuthenticatedPage,
   until,
   verifyCandidate,
+  observeClusterCreate,
+  confirmClusterCreate,
 } from '../../../support/oci-candidate';
 
 const core = '/apis/api/core.kubeclipper.io/v1';
@@ -137,7 +139,7 @@ describe('OCI candidate cluster creation without a template', () => {
       const serverAddr = Cypress.env('ociNFSServer');
       const sharedPath = Cypress.env('ociNFSExportPath');
       const scName = `${name}-nfs`;
-      cy.intercept({ method: 'POST', pathname: clusters }).as('create');
+      observeClusterCreate('create');
       cy.formInput('name', name);
       cy.get(
         `#form-item-col-nodes .multi-transfer-left input[value="${master}"]`,
@@ -168,7 +170,7 @@ describe('OCI candidate cluster creation without a template', () => {
       cy.then(() => {
         submitted = true;
       });
-      cy.get('[data-action="step-confirm"]').click();
+      confirmClusterCreate();
       cy.wait('@create').then(({ request, response }) => {
         expect(response.statusCode).to.equal(200);
         expect(request.body.metadata.name).to.equal(name);

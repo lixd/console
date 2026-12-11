@@ -18,6 +18,8 @@ import {
   deleteTestTemplate,
   openAuthenticatedPage,
   verifyCandidate,
+  observeClusterCreate,
+  confirmClusterCreate,
 } from '../../support/oci-candidate';
 
 const core = '/apis/api/core.kubeclipper.io/v1';
@@ -181,7 +183,7 @@ describe('OCI candidate create wizard', () => {
 
   it('[4-07] discards a valid cluster draft from the review step', () => {
     let submitted = 0;
-    cy.intercept('POST', clusters, () => {
+    observeClusterCreate('unexpectedCreate', () => {
       submitted += 1;
     });
     openClusterConfiguration();
@@ -372,10 +374,8 @@ describe('OCI candidate cluster creation from a template', () => {
       );
       cy.get('#form-item-col-cluster').should('contain.text', version);
       // Check the browser payload without reserving the Agent for an install.
-      cy.intercept('POST', clusters, (request) => request.destroy()).as(
-        'createFromTemplate'
-      );
-      cy.clickStepActionNextButton('step-confirm');
+      observeClusterCreate('createFromTemplate', (request) => request.destroy());
+      confirmClusterCreate();
       cy.wait('@createFromTemplate').then(({ request }) => {
         expect(request.body.metadata.name).to.equal(name);
         expect(request.body.networking.dnsDomain).to.equal(
@@ -456,7 +456,12 @@ describe('OCI candidate control-plane selection', () => {
     );
   });
 
-  it('[2.1-03, 4-07] submits the three selected control-plane IDs and separate Worker ID', () => {
+  it('[2.1-03, 4-07] previews the three selected control-plane IDs and separate Worker ID', () => {
+    cy.intercept({
+      method: 'POST',
+      pathname: clusters,
+      query: { dryRun: 'true' },
+    }).as('previewHA');
     selectNodes(masters, 0);
     selectNodes([worker], 1);
     cy.clickStepActionNextButton('step-next');
@@ -467,14 +472,13 @@ describe('OCI candidate control-plane selection', () => {
       'contain.text',
       getTitle('Confirm Config')
     );
-    cy.intercept('POST', clusters, (request) => request.destroy()).as(
-      'createHA'
-    );
-    cy.clickStepActionNextButton('step-confirm');
-    cy.wait('@createHA').then(({ request }) => {
+    cy.wait('@previewHA').then(({ request, response }) => {
+      // The fixture IDs exist only in the selection UI. The real API must reject them.
+      expect(response.statusCode).to.equal(400);
       expect(request.body.metadata.name).to.equal(name);
       expect(request.body.masters.map(({ id }) => id)).to.have.members(masters);
       expect(request.body.workers.map(({ id }) => id)).to.deep.equal([worker]);
     });
+    cy.get('[data-action="step-confirm"]').should('be.disabled');
   });
 });

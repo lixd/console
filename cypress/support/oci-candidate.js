@@ -34,6 +34,32 @@ export function verifyCandidate() {
   cy.request('/version').its('body.gitCommit').should('equal', backendRevision);
 }
 
+export function observeClusterCreate(alias, onSubmit) {
+  cy.intercept(
+    { method: 'POST', pathname: '/apis/api/core.kubeclipper.io/v1/clusters' },
+    (request) => {
+      if (request.query.dryRun === 'true') return;
+      request.alias = alias;
+      if (onSubmit) onSubmit(request);
+    }
+  );
+}
+
+export function confirmClusterCreate() {
+  cy.get('body')
+    .should(($body) => {
+      const warnings = $body.find('.cluster-preflight input[type="checkbox"]');
+      const confirm = $body.find('[data-action="step-confirm"]');
+      expect(warnings.length > 0 || confirm.is(':enabled')).to.equal(true);
+    })
+    .then(($body) => {
+      if ($body.find('.cluster-preflight input[type="checkbox"]').length) {
+        cy.get('.cluster-preflight input[type="checkbox"]').check();
+      }
+    });
+  cy.get('[data-action="step-confirm"]').should('be.enabled').click();
+}
+
 export function submitLogin(username, password) {
   setCandidateLanguage();
   cy.intercept('POST', '**/oauth/login').as('loginRequest');

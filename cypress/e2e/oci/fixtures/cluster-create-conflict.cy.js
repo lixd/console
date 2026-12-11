@@ -74,7 +74,11 @@ describe('OCI candidate cluster name conflict', () => {
       creationOperations = items;
     });
 
-    cy.intercept({ method: 'POST', pathname: clusters }).as('createCluster');
+    cy.intercept({
+      method: 'POST',
+      pathname: clusters,
+      query: { dryRun: 'true' },
+    }).as('clusterPreview');
     cy.formInput('name', name);
     cy.get(
       `#form-item-col-nodes .multi-transfer-left input[value="${agent}"]`,
@@ -100,15 +104,15 @@ describe('OCI candidate cluster name conflict', () => {
       );
     });
     cy.get('[data-action="step-quick"]').click();
-    cy.get('[data-action="step-confirm"]').click();
     const reason = `cluster ${name} already exists`;
-    cy.wait('@createCluster').then(({ request, response }) => {
+    cy.wait('@clusterPreview').then(({ request, response }) => {
       expect(request.body.metadata.name).to.equal(name);
       expect(request.body.masters.map(({ id }) => id)).to.deep.equal([agent]);
       expect(response.statusCode).to.equal(400);
       expect(response.body.reason).to.equal(reason);
     });
-    cy.contains('.ant-notification-notice', reason).should('be.visible');
+    cy.contains('.cluster-preflight [role="alert"]', reason).should('be.visible');
+    cy.get('[data-action="step-confirm"]').should('be.disabled');
     cy.location('pathname').should('equal', '/cluster/create');
     candidateRequest({ url: clusterURL }).then(({ body }) => {
       expect(body.metadata.uid).to.equal(original.metadata.uid);

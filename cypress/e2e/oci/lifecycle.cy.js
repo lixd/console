@@ -22,6 +22,8 @@ import {
   openClusterAction,
   until,
   verifyCandidate,
+  observeClusterCreate,
+  confirmClusterCreate,
 } from '../../support/oci-candidate';
 
 const clusters = '/apis/api/core.kubeclipper.io/v1/clusters';
@@ -147,7 +149,7 @@ describe('OCI candidate AIO lifecycle smoke', () => {
     createClusterTemplate(templateName).then(({ metadata }) => {
       template = metadata;
     });
-    cy.intercept('POST', clusters).as('createCluster');
+    observeClusterCreate('createCluster');
     cy.clickHeaderButton(0);
     cy.location('pathname').should('include', '/cluster/create');
     cy.formInput('name', name);
@@ -166,7 +168,7 @@ describe('OCI candidate AIO lifecycle smoke', () => {
     cy.then(() => {
       submitted = true;
     });
-    cy.clickStepActionNextButton('step-confirm');
+    confirmClusterCreate();
     cy.wait('@createCluster').then(({ request: create, response }) => {
       expect(response.statusCode).to.equal(200);
       expect(create.body.metadata.name).to.equal(name);
