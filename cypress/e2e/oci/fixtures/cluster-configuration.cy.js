@@ -233,12 +233,21 @@ describe('OCI candidate cluster configuration', () => {
       };
     });
     cy.intercept({ method: 'PUT', pathname: clusterURL }).as('editRegistry');
-    cy.intercept({
-      method: 'GET',
-      pathname: registries,
-      query: { limit: '-1' },
-    }).as('registryOptions');
+    let releaseOptions;
+    const optionsReady = new Cypress.Promise((resolve) => {
+      releaseOptions = resolve;
+    });
+    cy.intercept(
+      { method: 'GET', pathname: registries, query: { limit: '-1' } },
+      (request) => optionsReady.then(() => request.continue())
+    ).as('registryOptions');
     openClusterAction(name, 'Cluster Settings', 'CRI Registry');
+    cy.get('#form-item-col-registries .add-btn').click();
+    cy.get('#form-item-col-registries .item-detail').should(
+      'have.length',
+      original.length + 1
+    );
+    cy.then(() => releaseOptions());
     cy.wait('@registryOptions').then(({ response }) => {
       expect(response.statusCode).to.equal(200);
       expect(
@@ -247,7 +256,6 @@ describe('OCI candidate cluster configuration', () => {
         )
       ).to.equal(true);
     });
-    cy.get('#form-item-col-registries .add-btn').click();
     cy.get('#form-item-col-registries .item-detail')
       .last()
       .find('.ant-select-selector')
