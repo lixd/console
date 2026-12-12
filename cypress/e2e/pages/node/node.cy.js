@@ -51,7 +51,7 @@ describe('节点信息', () => {
     row().contains('button', getTitle(action)).click();
     cy.get('.ant-modal-confirm-btns:visible .ant-btn-primary').click();
     cy.wait('@changeAgent').then(({ response }) => {
-      expect(response.statusCode).to.equal(200);
+      expect(response.statusCode, response.body?.reason).to.equal(200);
       expect(response.body.metadata.uid).to.equal(node.metadata.uid);
       expect(
         Object.hasOwn(response.body.metadata.labels, disabledLabel)
@@ -150,7 +150,13 @@ describe('节点信息', () => {
     candidateRequest({ method: 'PATCH', url: `${detailURL}/disable` })
       .its('status')
       .should('equal', 200);
+    cy.intercept({ method: 'GET', pathname: nodes }).as('reloadedAgents');
     cy.reload();
+    cy.wait('@reloadedAgents').then(({ response }) => {
+      expect(response.statusCode).to.equal(200);
+      const names = response.body.items.map(({ metadata }) => metadata.name);
+      expect(names).to.include(id);
+    });
     expectEnabled(false);
     changeFromPage('Enable', true);
   });
