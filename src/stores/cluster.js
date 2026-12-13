@@ -42,12 +42,16 @@ export default class ClusterStore extends BaseStore {
   preflight = (data, signal) =>
     request.post(`${this.getListUrl()}?dryRun=true`, data, { signal });
 
-  createWithPreflight = (data, acceptWarnings) => {
-    if (!acceptWarnings) {
-      return this.create(data);
-    }
-    const url = `${this.getListUrl()}?acceptPreflightWarnings=true`;
-    return this.submitting(request.post(url, data));
+  createWithPreflight = (data, acceptWarnings, confirmation) => {
+    const { schemaVersion, planDigest, warningDigest } = confirmation;
+    const query = acceptWarnings ? '?acceptPreflightWarnings=true' : '';
+    return this.submitting(
+      request.post(this.getListUrl() + query, data, {
+        headers: {
+          'X-KC-Preflight-Confirmation': `${schemaVersion}:${planDigest}:${warningDigest}`,
+        },
+      })
+    );
   };
 
   get nodeMapper() {

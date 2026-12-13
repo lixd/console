@@ -645,6 +645,8 @@
   "Unverified": "Unverified",
   "Not applicable": "Not applicable",
   "The server did not return a node preflight report.": "The server did not return a node preflight report.",
+  "The installation plan or warnings changed. Review the new preview.": "The installation plan or warnings changed. Review the new preview.",
+  "The server did not provide a valid preflight confirmation. Check the server version.": "The server did not provide a valid preflight confirmation. Check the server version.",
   "Node preflight failed.": "Node preflight failed.",
   "I understand the preflight warnings and want to continue.": "I understand the preflight warnings and want to continue.",
   "Cluster creation was blocked by node preflight.": "Cluster creation was blocked by node preflight.",

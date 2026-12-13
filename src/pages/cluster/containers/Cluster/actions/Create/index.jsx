@@ -38,6 +38,32 @@ import Storage from './Storage';
 // eslint-disable-next-line no-unused-vars
 import styles from './index.less';
 
+function previewResult(values, preview) {
+  const { preflight: report, confirmation } = preview;
+  const result = {
+    values,
+    report,
+    plan: preview.status?.packagePlan || preview.packagePlan,
+  };
+  if (report.status === 'passed' || report.status === 'warning') {
+    const digest = /^[a-f0-9]{64}$/;
+    if (
+      confirmation?.schemaVersion !== 'v1' ||
+      !digest.test(confirmation.planDigest) ||
+      !digest.test(confirmation.warningDigest)
+    ) {
+      return {
+        values,
+        error: t(
+          'The server did not provide a valid preflight confirmation. Check the server version.'
+        ),
+      };
+    }
+    result.confirmation = confirmation;
+  }
+  return result;
+}
+
 class Create extends StepAction {
   static id = 'create';
 
@@ -172,7 +198,7 @@ class Create extends StepAction {
       }
       if (!controller.signal.aborted) {
         this.setState({
-          preflight: { values, report, plan: preview.status?.packagePlan },
+          preflight: previewResult(values, preview),
         });
       }
     } catch (error) {
@@ -420,23 +446,26 @@ class Create extends StepAction {
   };
 
   onSubmit = async (values) => {
-    const { accepted = false } = this.currentPreflight;
+    const { accepted = false, confirmation } = this.currentPreflight;
     const { data } = this.state;
     try {
       return await this.store.createWithPreflight(
         this.buildCluster(values),
-        accepted
+        accepted,
+        confirmation
       );
     } catch (error) {
-      if (error?.data?.preflight && this.isConfirming && data === this.state.data) {
-        this.setState({
-          preflight: {
-            values: data,
-            plan: error.data.packagePlan,
-            report: error.data.preflight,
-          },
-        });
-        error.reason = t('Cluster creation was blocked by node preflight.');
+      if (
+        error?.data?.preflight &&
+        this.isConfirming &&
+        data === this.state.data &&
+        confirmation === this.currentPreflight.confirmation
+      ) {
+        this.setState({ preflight: previewResult(data, error.data) });
+        error.reason =
+          error.data.code === 409 || error.status === 409
+            ? t('The installation plan or warnings changed. Review the new preview.')
+            : t('Cluster creation was blocked by node preflight.');
       }
       throw error;
     }

@@ -645,6 +645,8 @@
   "Unverified": "未验证",
   "Not applicable": "不适用",
   "The server did not return a node preflight report.": "服务端未返回节点预检报告。",
+  "The installation plan or warnings changed. Review the new preview.": "安装计划或警告已变化，请重新核对预览。",
+  "The server did not provide a valid preflight confirmation. Check the server version.": "服务端未返回有效的预检确认信息，请检查服务端版本。",
   "Node preflight failed.": "节点预检失败。",
   "I understand the preflight warnings and want to continue.": "我了解预检警告，仍要创建集群。",
   "Cluster creation was blocked by node preflight.": "节点预检未通过，创建已阻止。",

@@ -360,6 +360,8 @@ describe('OCI candidate cluster creation from a template', () => {
     { flow: 'quick', quick: true },
   ].forEach(({ flow, quick }) => {
     it(`[4-09] submits the selected template ID in ${flow} cluster creation`, () => {
+      // Check the browser payload without reserving the Agent for an install.
+      observeClusterCreate('createFromTemplate', (request) => request.destroy());
       if (quick) {
         selectAssignedMaster();
         cy.clickStepActionNextButton('step-quick');
@@ -373,8 +375,6 @@ describe('OCI candidate cluster creation from a template', () => {
         getTitle('Confirm Config')
       );
       cy.get('#form-item-col-cluster').should('contain.text', version);
-      // Check the browser payload without reserving the Agent for an install.
-      observeClusterCreate('createFromTemplate', (request) => request.destroy());
       confirmClusterCreate();
       cy.wait('@createFromTemplate').then(({ request }) => {
         expect(request.body.metadata.name).to.equal(name);

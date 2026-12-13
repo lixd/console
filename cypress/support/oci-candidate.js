@@ -35,10 +35,25 @@ export function verifyCandidate() {
 }
 
 export function observeClusterCreate(alias, onSubmit) {
+  let expectedConfirmation;
   cy.intercept(
     { method: 'POST', pathname: '/apis/api/core.kubeclipper.io/v1/clusters' },
     (request) => {
-      if (request.query.dryRun === 'true') return;
+      if (request.query.dryRun === 'true') {
+        request.on('response', ({ body }) => {
+          const token = body?.confirmation;
+          if (token) {
+            expectedConfirmation = `v1:${token.planDigest}:${token.warningDigest}`;
+          }
+        });
+        return;
+      }
+      expect(expectedConfirmation, 'preview confirmation').to.match(
+        /^v1:[a-f0-9]{64}:[a-f0-9]{64}$/
+      );
+      expect(request.headers['x-kc-preflight-confirmation']).to.equal(
+        expectedConfirmation
+      );
       request.alias = alias;
       if (onSubmit) onSubmit(request);
     }

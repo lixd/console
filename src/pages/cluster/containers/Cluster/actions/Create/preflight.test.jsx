@@ -129,8 +129,15 @@ function report(status, name, reason) {
   };
 }
 
+const confirmation = {
+  schemaVersion: 'v1',
+  planDigest: 'a'.repeat(64),
+  warningDigest: 'b'.repeat(64),
+};
+
 function preview(preflight) {
   return {
+    confirmation,
     preflight,
     status: {
       packagePlan: {
@@ -156,11 +163,7 @@ it('requires preflight before confirmation and shows a new server-side rejection
     .mockResolvedValueOnce(preview(report('passed', 'cpu')));
   mockClusterStore.createWithPreflight.mockRejectedValueOnce({
     data: {
-      preflight: report(
-        'failed',
-        'ports',
-        'TCP ports already in use: 6443'
-      ),
+      preflight: report('failed', 'ports', 'TCP ports already in use: 6443'),
     },
   });
   let wizard;
@@ -194,7 +197,8 @@ it('requires preflight before confirmation and shows a new server-side rejection
   wizard.update();
   expect(mockClusterStore.createWithPreflight).toHaveBeenCalledWith(
     expect.any(Object),
-    true
+    true,
+    confirmation
   );
   expect(wizard.text()).toContain('TCP ports already in use: 6443');
   expect(confirm().prop('disabled')).toBe(true);
@@ -211,5 +215,76 @@ it('requires preflight before confirmation and shows a new server-side rejection
   expect(confirm().prop('disabled')).toBe(true);
   await retry();
   expect(confirm().prop('disabled')).toBe(false);
+  wizard.unmount();
+});
+
+it('discards prior consent and submits only the replacement preview', async () => {
+  global.t = (key) => key;
+  const next = { ...confirmation, warningDigest: 'c'.repeat(64) };
+  mockClusterStore.preflight.mockResolvedValueOnce(
+    preview(report('warning', 'disk', 'disk warning'))
+  );
+  mockClusterStore.createWithPreflight.mockRejectedValueOnce({
+    status: 409,
+    data: {
+      ...preview(report('warning', 'memory', 'memory warning')),
+      confirmation: next,
+    },
+  });
+  let wizard;
+  await act(async () => {
+    wizard = mount(<Create location={{ search: '' }} />);
+  });
+  await act(async () => {
+    wizard.instance().setState({
+      current: wizard.instance().steps.length - 1,
+      data: { name: 'demo', taints: [], externalIP: {}, IPVersion: 'IPv4' },
+    });
+  });
+  wizard.update();
+  const confirm = () => wizard.find('button[data-action="step-confirm"]');
+  const accept = () =>
+    wizard
+      .find('input[type="checkbox"]')
+      .simulate('change', { target: { checked: true } });
+  accept();
+  await act(async () => confirm().simulate('click'));
+  wizard.update();
+  expect(wizard.text()).toContain('memory warning');
+  expect(wizard.text()).not.toContain('disk warning');
+  expect(confirm().prop('disabled')).toBe(true);
+  expect(mockClusterStore.createWithPreflight).toHaveBeenCalledTimes(1);
+  accept();
+  await act(async () => confirm().simulate('click'));
+  expect(mockClusterStore.createWithPreflight).toHaveBeenLastCalledWith(
+    expect.any(Object),
+    true,
+    next
+  );
+  wizard.unmount();
+});
+
+it('blocks a passing preview from a server without confirmation support', async () => {
+  global.t = (key) => key;
+  mockClusterStore.preflight.mockResolvedValueOnce({
+    preflight: report('passed', 'cpu'),
+  });
+  let wizard;
+  await act(async () => {
+    wizard = mount(<Create location={{ search: '' }} />);
+  });
+  await act(async () => {
+    wizard.instance().setState({
+      current: wizard.instance().steps.length - 1,
+      data: { name: 'demo', taints: [], externalIP: {}, IPVersion: 'IPv4' },
+    });
+  });
+  wizard.update();
+  expect(
+    wizard.find('button[data-action="step-confirm"]').prop('disabled')
+  ).toBe(true);
+  expect(wizard.text()).toContain(
+    'The server did not provide a valid preflight confirmation. Check the server version.'
+  );
   wizard.unmount();
 });
