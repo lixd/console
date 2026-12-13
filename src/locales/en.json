@@ -447,6 +447,8 @@
   "Node status unknow": "Node status unknow",
   "Restore Cluster": "Restore Cluster",
   "Select Backup": "Select Backup",
+  "Previously cordoned": "Previously cordoned",
+  "Under maintenance": "Under maintenance",
   "Cluster Upgrade": "Cluster Upgrade",
   "Single-node maintenance": "Single-node maintenance",
   "Allow downtime and Pod deletion during the upgrade, even when disruption budgets would block it.": "Allow downtime and Pod deletion during the upgrade, even when disruption budgets would block it.",

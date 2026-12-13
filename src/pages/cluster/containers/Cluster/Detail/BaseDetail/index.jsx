@@ -19,6 +19,7 @@ import { get, uniq } from 'lodash';
 import { useRootStore } from 'stores';
 import { observer } from 'mobx-react';
 import { isDisableByProviderType } from 'utils';
+import UpgradeProgress from './UpgradeProgress';
 
 function BaseDetail() {
   const { clusterStore: store } = useRootStore();
@@ -201,7 +202,12 @@ function BaseDetail() {
     store,
   };
 
-  return <Base {...currentProps} />;
+  return (
+    <>
+      <UpgradeProgress upgrade={store.detail?._originData?.status?.upgrade} />
+      <Base {...currentProps} />
+    </>
+  );
 }
 
 export default observer(BaseDetail);

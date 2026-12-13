@@ -447,6 +447,8 @@
   "Node status unknow": "节点状态未知",
   "Restore Cluster": "恢复集群",
   "Select Backup": "选择备份",
+  "Previously cordoned": "升级前已禁止调度",
+  "Under maintenance": "维护中",
   "Cluster Upgrade": "集群升级",
   "Single-node maintenance": "单节点维护",
   "Allow downtime and Pod deletion during the upgrade, even when disruption budgets would block it.": "允许升级期间停机并删除 Pod，包括受中断预算保护的 Pod。",
