@@ -665,7 +665,6 @@
   "Operation timed out before this task started": "操作超时，任务未开始",
   "Execution logs": "执行日志",
   "No log output yet": "暂无日志输出",
-  "Task message": "任务消息",
   "Succeeded": "成功",
   "Running": "执行中",
   "Pending": "等待执行",

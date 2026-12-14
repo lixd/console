@@ -124,11 +124,8 @@
 }
 
 .LogItem {
-  margin-bottom: 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #fff;
+  border-bottom: 1px solid #e3e8ef;
+  color: #25354b;
 }
 
 .LogItem__title {
@@ -136,17 +133,20 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
+  gap: 6px 16px;
   width: 100%;
-  min-height: 56px;
-  padding: 12px 16px;
+  min-height: 48px;
+  padding: 10px 12px;
   border: 0;
-  background: #f8fafc;
-  color: #334155;
+  background: transparent;
+  color: inherit;
   text-align: left;
   cursor: pointer;
   &:disabled {
     cursor: default;
+  }
+  &:enabled:hover {
+    background: #f6f8fb;
   }
   &:focus-visible {
     outline: 2px solid #0068ff;
@@ -154,29 +154,31 @@
   }
 }
 
-.node-heading {
+.node-heading,
+.logitem_status {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  strong {
-    overflow-wrap: anywhere;
-    font-size: 14px;
-  }
+  color: #61718a;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.node-heading strong {
+  font-size: 14px;
+  color: #1f3049;
+  font-variant-numeric: tabular-nums;
 }
 
 .node-id {
-  overflow-wrap: anywhere;
-  font-size: 12px;
-  color: #586980;
+  padding-left: 10px;
+  border-left: 1px solid #d7dfe9;
 }
 
 .logitem_status {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-  font-size: 12px;
+  margin-left: auto;
+  flex-wrap: wrap;
 }
 
 .status-failed,
@@ -185,56 +187,76 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 4px;
+  font-weight: 500;
 }
 .status-failed {
-  color: #c43540;
-  background: #fff0f0;
+  color: #bc303b;
 }
 .status-succeeded {
-  color: #22835b;
-  background: #eaf8f0;
+  color: #197653;
 }
 .status-running {
-  color: #346cba;
-  background: #edf4ff;
+  color: #255dbd;
 }
 .runtime {
-  color: #586980;
   font-variant-numeric: tabular-nums;
 }
 
-.LogItem :global(.ant-alert) {
-  margin: 12px 16px;
+.failure,
+.progress {
+  margin: 0 12px 14px 34px;
+  font-size: 13px;
+  line-height: 21px;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
-  pre {
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+}
+
+.failure {
+  padding-left: 12px;
+  border-left: 3px solid #dc4852;
+  strong {
+    color: #ad2733;
+    font-weight: 600;
+  }
+  code {
+    margin-left: 10px;
+    color: #68778d;
+    font-size: 12px;
+  }
+  span {
+    display: block;
+    margin-top: 2px;
   }
 }
 
+.progress {
+  color: #53647b;
+  code {
+    margin-right: 8px;
+  }
+}
+
+.LogItem :global(.ant-alert) {
+  margin: 0 12px 14px 34px;
+  overflow-wrap: anywhere;
+}
+
 .log-output {
-  margin: 16px;
-  border: 1px solid #263348;
+  margin: 0 12px 16px 34px;
   border-radius: 6px;
-  overflow: hidden;
-  background: #172133;
+  background: #192333;
+  color: #dbe4ef;
 }
 .log-output-title {
-  padding: 9px 14px;
-  border-bottom: 1px solid #2a374d;
-  color: #9eadc4;
+  padding: 10px 16px 0;
+  color: #9fb1c8;
   font-size: 12px;
-  background: #1e2b40;
 }
 .log-item-content {
-  overflow: auto;
   margin: 0;
-  padding: 14px 16px;
-  color: #d3deee;
-  font: 12px/21px ui-monospace, SFMono-Regular, Consolas, monospace;
+  padding: 6px 16px 13px;
+  color: inherit;
+  font: 13px/22px ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   tab-size: 2;

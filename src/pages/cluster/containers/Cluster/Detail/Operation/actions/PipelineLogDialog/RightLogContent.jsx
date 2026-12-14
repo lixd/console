@@ -129,12 +129,8 @@ const LogItem = observer((props) => {
     reason === 'OperationDeadlineExceededBeforeStart'
       ? t('Operation timed out before this task started')
       : reason;
-  const taskMessage = [readableReason, message === reason ? '' : message]
-    .filter(
-      (value, position, values) => value && values.indexOf(value) === position
-    )
-    .join('\n');
-
+  const detail =
+    message !== reason && message !== readableReason ? message : '';
   const statusClass = failed
     ? 'status-failed'
     : nodeStatus === 'Succeeded'
@@ -167,17 +163,19 @@ const LogItem = observer((props) => {
           {runtime && <span className={styles.runtime}>{runtime}</span>}
         </span>
       </button>
-      {taskMessage && (
-        <Alert
-          type={failed ? 'error' : 'info'}
-          showIcon
-          message={
-            failed
-              ? t(failureTitles[nodeStatus] || 'Task execution failed')
-              : t('Task message')
-          }
-          description={<pre>{taskMessage}</pre>}
-        />
+      {(readableReason || detail) && (
+        <div
+          className={failed ? styles.failure : styles.progress}
+          role={failed ? 'alert' : undefined}
+        >
+          {failed && (
+            <strong>
+              {t(failureTitles[nodeStatus] || 'Task execution failed')}
+            </strong>
+          )}
+          {readableReason && <code>{readableReason}</code>}
+          {detail && <span>{detail}</span>}
+        </div>
       )}
       {logError && (
         <Alert

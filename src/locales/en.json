@@ -665,7 +665,6 @@
   "Operation timed out before this task started": "Operation timed out before this task started",
   "Execution logs": "Execution logs",
   "No log output yet": "No log output yet",
-  "Task message": "Task message",
   "Succeeded": "Succeeded",
   "Running": "Running",
   "Pending": "Pending",

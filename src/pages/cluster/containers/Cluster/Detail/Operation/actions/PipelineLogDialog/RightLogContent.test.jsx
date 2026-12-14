@@ -253,6 +253,7 @@ it('shows both node identifiers, status and non-failure details', () => {
   expect(html).toContain('>node-1<');
   expect(html).toContain('Running');
   expect(html).toContain('Pulling images');
+  expect(html).not.toContain('role="alert"');
 });
 
 it('exposes a native disclosure and distinguishes empty logs from read errors', async () => {
