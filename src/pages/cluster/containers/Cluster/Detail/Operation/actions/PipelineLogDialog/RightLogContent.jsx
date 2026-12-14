@@ -15,7 +15,6 @@
  */
 
 import React, { useEffect, useRef, useMemo } from 'react';
-import classNames from 'classnames';
 import {
   CaretRightOutlined,
   CaretDownOutlined,
@@ -30,20 +29,20 @@ import LogStore from 'stores/log';
 import { formatSeconds } from 'utils';
 import { useInterval } from 'hooks';
 
-function LogItemContent(props) {
-  const { isExpand, isLoading, logdata } = props;
-  if (isExpand) {
-    if (isLoading && !logdata) {
-      return <Spin className={styles['spin-center']} />;
-    } else {
-      return (
-        <div className={styles['log-item-content']}>
-          {logdata && <pre className={styles['log-output']}>{logdata}</pre>}
-        </div>
-      );
-    }
-  }
-  return '';
+function LogItemContent({ isExpand, isLoading, logdata, logError }) {
+  if (!isExpand || (logError && !logdata)) return null;
+  return (
+    <div className={styles['log-output']}>
+      <div className={styles['log-output-title']}>{t('Execution logs')}</div>
+      {isLoading && !logdata ? (
+        <Spin className={styles['spin-center']} />
+      ) : (
+        <pre className={styles['log-item-content']}>
+          {logdata || t('No log output yet')}
+        </pre>
+      )}
+    </div>
+  );
 }
 
 const LogItem = observer((props) => {
@@ -74,24 +73,15 @@ const LogItem = observer((props) => {
     isStepFinished,
   } = logStore;
 
-  const stateIcons = (errIgnore, status) => {
-    if (status === 'Succeeded') {
-      return <CheckCircleFilled style={{ color: '#57E39B' }} />;
-    } else if (['Failed', 'TimedOut', 'Canceled'].includes(status)) {
-      return <CloseCircleFilled style={{ color: '#EB354D' }} />;
-    }
-    return '';
-  };
-
   const params = {
     taskName,
     offset: cumulativeSize,
   };
 
   useEffect(() => {
-    if (initiallyExpanded.current) logStore.isExpand = true;
+    if (initiallyExpanded.current && taskName) logStore.isExpand = true;
     return () => logStore.logReset();
-  }, [logStore]);
+  }, [logStore, taskName]);
 
   useEffect(() => {
     if (logStore.isExpand && taskName) {
@@ -139,46 +129,59 @@ const LogItem = observer((props) => {
     reason === 'OperationDeadlineExceededBeforeStart'
       ? t('Operation timed out before this task started')
       : reason;
-  const taskError = [readableReason, message === reason ? '' : message]
+  const taskMessage = [readableReason, message === reason ? '' : message]
     .filter(
       (value, position, values) => value && values.indexOf(value) === position
     )
     .join('\n');
 
+  const statusClass = failed
+    ? 'status-failed'
+    : nodeStatus === 'Succeeded'
+    ? 'status-succeeded'
+    : 'status-running';
+
   return (
     <div className={styles.LogItem} ref={inputEl}>
-      <div
-        className={classNames(styles.LogItem__title)}
+      <button
+        type="button"
+        className={styles.LogItem__title}
         onClick={toggleExpand}
-        title={nodes.ipv4 ? nodes.id : undefined}
+        disabled={!taskName}
+        aria-expanded={isExpand}
       >
-        {isExpand ? <CaretDownOutlined /> : <CaretRightOutlined />}
-        {nodes.ipv4 || nodes.id}
-        {failed && previousAttempt && (
-          <span className={styles['previous-attempt']}>
-            {t('Previous attempt')}
-          </span>
-        )}
-        <span className={styles.logitem_status}>
-          <span>{runtime || ''}</span>
-          {stateIcons(false, nodeStatus)}
+        <span className={styles['node-heading']}>
+          {isExpand ? <CaretDownOutlined /> : <CaretRightOutlined />}
+          <strong>{nodes.ipv4 || nodes.id}</strong>
+          {nodes.ipv4 && nodes.id !== nodes.ipv4 && (
+            <span className={styles['node-id']}>{nodes.id}</span>
+          )}
         </span>
-      </div>
-      {failed && taskError && (
+        <span className={styles.logitem_status}>
+          {failed && previousAttempt && <span>{t('Previous attempt')}</span>}
+          <span className={styles[statusClass]}>
+            {failed && <CloseCircleFilled />}
+            {nodeStatus === 'Succeeded' && <CheckCircleFilled />}
+            {t(nodeStatus)}
+          </span>
+          {runtime && <span className={styles.runtime}>{runtime}</span>}
+        </span>
+      </button>
+      {taskMessage && (
         <Alert
-          className={styles['task-error']}
-          type="error"
+          type={failed ? 'error' : 'info'}
           showIcon
-          message={t(failureTitles[nodeStatus] || 'Task execution failed')}
-          description={
-            <pre className={styles['task-error-message']}>{taskError}</pre>
+          message={
+            failed
+              ? t(failureTitles[nodeStatus] || 'Task execution failed')
+              : t('Task message')
           }
+          description={<pre>{taskMessage}</pre>}
         />
       )}
       {logError && (
         <Alert
-          className={styles['task-error']}
-          type="error"
+          type="warning"
           showIcon
           message={t('Failed to load task logs')}
           description={logError}
@@ -191,6 +194,7 @@ const LogItem = observer((props) => {
       )}
       <LogItemContent
         isExpand={isExpand}
+        logError={logError}
         logdata={logdata}
         isLoading={isLoading}
       />

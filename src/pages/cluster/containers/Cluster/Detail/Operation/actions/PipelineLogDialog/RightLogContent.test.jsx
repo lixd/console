@@ -150,7 +150,7 @@ it('keeps task failure and existing output visible while reading logs, separatel
   expect(wrapper.text()).toContain('executor failed');
   expect(wrapper.text()).toContain('log endpoint unavailable');
   expect(wrapper.text()).toContain('already received output');
-  wrapper.find('button').simulate('click');
+  wrapper.find('[role="alert"] button').simulate('click');
   expect(store.getStepLog).toHaveBeenCalledWith({
     taskName: 'task-1',
     offset: 0,
@@ -241,5 +241,40 @@ it('fetches the terminal tail after a running task completes', async () => {
     offset: 12,
   });
   expect(store.fetchStepLog).toHaveBeenCalledTimes(2);
+  wrapper.unmount();
+});
+
+it('shows both node identifiers, status and non-failure details', () => {
+  mockView = view([
+    { status: 'Running', taskName: 'task-1', message: 'Pulling images' },
+  ]);
+  const html = renderToStaticMarkup(<RightLogContent />);
+  expect(html).toContain('10.0.0.1');
+  expect(html).toContain('>node-1<');
+  expect(html).toContain('Running');
+  expect(html).toContain('Pulling images');
+});
+
+it('exposes a native disclosure and distinguishes empty logs from read errors', async () => {
+  mockView = view([{ status: 'Succeeded', taskName: 'task-1' }]);
+  let wrapper;
+  await act(async () => {
+    wrapper = mount(<RightLogContent />);
+  });
+  const update = () => {
+    mockView = view([{ status: 'Succeeded', taskName: 'task-1' }]);
+    wrapper.setProps({});
+  };
+  update();
+  const toggle = () => wrapper.find('button[aria-expanded]');
+  expect(toggle().prop('aria-expanded')).toBe(true);
+  expect(wrapper.text()).toContain('No log output yet');
+  mockLogStores[0].logError = 'Unreachable';
+  update();
+  expect(wrapper.text()).not.toContain('No log output yet');
+  toggle().simulate('click');
+  update();
+  expect(toggle().prop('aria-expanded')).toBe(false);
+  expect(wrapper.text()).not.toContain('No log output yet');
   wrapper.unmount();
 });
