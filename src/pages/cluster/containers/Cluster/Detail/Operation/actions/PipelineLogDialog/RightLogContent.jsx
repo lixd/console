@@ -30,6 +30,20 @@ import { formatSeconds } from 'utils';
 import { useInterval } from 'hooks';
 
 function LogItemContent({ isExpand, isLoading, logdata, logError }) {
+  const output = useRef(null);
+  const follow = useRef(true);
+
+  useEffect(() => {
+    if (!isExpand) follow.current = true;
+    const element = output.current;
+    if (element && follow.current) element.scrollTop = element.scrollHeight;
+  }, [isExpand, logdata]);
+
+  const onScroll = ({ currentTarget }) => {
+    const { scrollHeight, scrollTop, clientHeight } = currentTarget;
+    follow.current = scrollHeight - scrollTop - clientHeight <= 1;
+  };
+
   if (!isExpand || (logError && !logdata)) return null;
   return (
     <div className={styles['log-output']}>
@@ -37,7 +51,11 @@ function LogItemContent({ isExpand, isLoading, logdata, logError }) {
       {isLoading && !logdata ? (
         <Spin className={styles['spin-center']} />
       ) : (
-        <pre className={styles['log-item-content']}>
+        <pre
+          ref={output}
+          className={styles['log-item-content']}
+          onScroll={onScroll}
+        >
           {logdata || t('No log output yet')}
         </pre>
       )}
@@ -57,7 +75,6 @@ const LogItem = observer((props) => {
     message,
     previousAttempt,
   } = props;
-  const inputEl = useRef();
   const initiallyExpanded = useRef(index === 0);
 
   const taskFinished = ['Succeeded', 'Failed', 'TimedOut', 'Canceled'].includes(
@@ -85,25 +102,13 @@ const LogItem = observer((props) => {
 
   useEffect(() => {
     if (logStore.isExpand && taskName) {
-      const fn = async () => {
-        await logStore.fetchStepLog({
-          taskName,
-          offset: logStore.cumulativeSize,
-        });
-        inputEl.current?.scrollIntoView({ block: 'end' });
-      };
-
-      fn();
+      logStore.fetchStepLog({ taskName, offset: logStore.cumulativeSize });
     }
   }, [taskName, nodeStatus, logStore]);
 
   useInterval(
     () => {
-      const fn = async () => {
-        await logStore.fetchStepLog(params);
-        inputEl.current?.scrollIntoView({ block: 'end' });
-      };
-      fn();
+      logStore.fetchStepLog(params);
     },
     isExpand && !isStepFinished && taskName ? 2000 : null
   );
@@ -138,7 +143,7 @@ const LogItem = observer((props) => {
     : 'status-running';
 
   return (
-    <div className={styles.LogItem} ref={inputEl}>
+    <div className={styles.LogItem}>
       <button
         type="button"
         className={styles.LogItem__title}

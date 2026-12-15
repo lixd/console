@@ -279,3 +279,36 @@ it('exposes a native disclosure and distinguishes empty logs from read errors', 
   expect(wrapper.text()).not.toContain('No log output yet');
   wrapper.unmount();
 });
+
+it('follows new output only while the reader is at the bottom', async () => {
+  mockView = view([{ status: 'Running', taskName: 'task-1' }]);
+  let wrapper;
+  await act(async () => {
+    wrapper = mount(<RightLogContent />);
+  });
+  const update = (text) => {
+    mockLogStores[0].logdata = text;
+    mockView = view([{ status: 'Running', taskName: 'task-1' }]);
+    wrapper.setProps({});
+  };
+  update('first');
+  const log = wrapper.find('pre');
+  const element = log.getDOMNode();
+  Object.defineProperties(element, {
+    clientHeight: { value: 200 },
+    scrollHeight: { value: 500, configurable: true },
+  });
+  update('first tail');
+  expect(element.scrollTop).toBeGreaterThanOrEqual(300);
+  element.scrollTop = 20;
+  log.simulate('scroll');
+  update('second tail');
+  expect(element.scrollTop).toBe(20);
+  element.scrollTop = 300;
+  log.simulate('scroll');
+  Object.defineProperty(element, 'scrollHeight', { value: 600 });
+  update('third tail');
+  expect(element.scrollTop).toBeGreaterThanOrEqual(400);
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  wrapper.unmount();
+});
